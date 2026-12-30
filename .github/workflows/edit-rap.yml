@@ -22,13 +22,26 @@ jobs:
       - name: Install Gemini CLI
         run: npm install -g @google/gemini-cli
 
-      - name: Run Gemini prompt
+      - name: Run Gemini prompt with fallback
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_CLI_TRUST_WORKSPACE: "true"
           USER_PROMPT: ${{ github.event.comment.body }}
         run: |
-          gemini -y --skip-trust -p "Ты опытный разработчик и редактор. Выполни задачу пользователя и отредактируй нужные файлы в репозитории. Запрос пользователя: $USER_PROMPT"
+          PROMPT="Ты опытный разработчик и редактор. Выполни задачу пользователя и отредактируй нужные файлы в репозитории. Запрос пользователя: $USER_PROMPT"
+          
+          # Пробуем модели по очереди, пока одна из них не сработает
+          for MODEL in "gemini-2.5-flash" "gemini-2.5-pro" "gemini-3-flash-preview" "gemini-3-pro-preview"; do
+            echo "Пробую модель: $MODEL..."
+            if gemini -m "$MODEL" -y --skip-trust -p "$PROMPT"; then
+              echo "✅ Успешно выполнено моделью $MODEL!"
+              exit 0
+            fi
+            echo "⚠️ Модель $MODEL перегружена, переключаюсь на следующую..."
+          done
+          
+          echo "❌ Все модели временно недоступны."
+          exit 1
 
       - name: Commit and Push changes
         run: |
