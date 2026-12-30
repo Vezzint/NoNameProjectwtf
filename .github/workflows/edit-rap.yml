@@ -1,0 +1,38 @@
+name: Edit Rap with Gemini
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  edit-lyrics:
+    if: startsWith(github.event.comment.body, '/rap')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Gemini CLI
+        run: npm install -g @google/gemini-cli
+
+      - name: Run Gemini prompt
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          USER_PROMPT: ${{ github.event.comment.body }}
+        run: |
+          gemini -y -p "Ты опытный гострайтер и битмейкер. Выполни задачу из промпта пользователя и отредактируй нужные текстовые файлы в репозитории. Сохрани ритмику, панчи и стиль. Запрос пользователя: $USER_PROMPT"
+
+      - name: Commit and Push changes
+        run: |
+          git config --local user.email "gemini-bot@github.com"
+          git config --local user.name "Gemini Ghostwriter"
+          git add .
+          git diff --staged --quiet || git commit -m "🎤 Обновил текст по промпту"
+          git push
