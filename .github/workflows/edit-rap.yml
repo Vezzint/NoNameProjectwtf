@@ -14,15 +14,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run Gemini CLI
-        uses: google-github-actions/run-gemini-cli@v0
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Gemini CLI
+        run: npm install -g @google/gemini-cli
+
+      - name: Run Gemini prompt
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        with:
-          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          prompt: |
-            Ты опытный разработчик и редактор. Выполни задачу пользователя и отредактируй нужные файлы в репозитории.
-            Запрос пользователя: ${{ github.event.comment.body }}
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
+          USER_PROMPT: ${{ github.event.comment.body }}
+        run: |
+          gemini -y --skip-trust -p "Ты опытный разработчик и редактор. Выполни задачу пользователя и отредактируй нужные файлы в репозитории. Запрос пользователя: $USER_PROMPT"
 
       - name: Commit and Push changes
         run: |
