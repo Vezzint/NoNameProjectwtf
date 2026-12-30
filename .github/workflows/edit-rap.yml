@@ -30,14 +30,14 @@ jobs:
         run: |
           PROMPT="Ты опытный разработчик и редактор. Выполни задачу пользователя и отредактируй нужные файлы в репозитории. Запрос пользователя: $USER_PROMPT"
           
-          # Пробуем модели по очереди, пока одна из них не сработает
-          for MODEL in "gemini-2.5-flash" "gemini-2.5-pro" "gemini-3-flash-preview" "gemini-3-pro-preview"; do
+          # Используем только Flash-модели, доступные на Free Tier
+          for MODEL in "gemini-2.5-flash" "gemini-2.5-flash-lite" "gemini-3-flash-preview" "gemini-2.0-flash"; do
             echo "Пробую модель: $MODEL..."
             if gemini -m "$MODEL" -y --skip-trust -p "$PROMPT"; then
               echo "✅ Успешно выполнено моделью $MODEL!"
               exit 0
             fi
-            echo "⚠️ Модель $MODEL перегружена, переключаюсь на следующую..."
+            echo "⚠️ Модель $MODEL недоступна, переключаюсь на следующую..."
           done
           
           echo "❌ Все модели временно недоступны."
